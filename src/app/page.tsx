@@ -1,101 +1,100 @@
-import Image from "next/image";
+import Link from "next/link";
+
+const steps = [
+  {
+    n: "1",
+    title: "Sube tu plano",
+    desc: "Carga el plano (imagen o PDF) de tu casa o departamento.",
+  },
+  {
+    n: "2",
+    title: "Conviértelo a 3D",
+    desc: "Traza los muros sobre el plano, calibra las medidas y genera el 3D navegable.",
+  },
+  {
+    n: "3",
+    title: "Amuebla desde el marketplace",
+    desc: "Elige muebles y decoración que se ajustan a tu presupuesto y colócalos en el 3D.",
+  },
+  {
+    n: "4",
+    title: "Compra todo en un lugar",
+    desc: "Un solo carrito, un solo pago. Nosotros liquidamos a cada vendedor.",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <div>
+      <section className="mx-auto max-w-7xl px-4 py-16 md:py-24">
+        <div className="grid items-center gap-10 md:grid-cols-2">
+          <div>
+            <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
+              Marketplace + diseño 3D
+            </span>
+            <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight md:text-5xl">
+              Del plano 2D al 3D <span className="text-amber-700">comprable</span>
+            </h1>
+            <p className="mt-4 max-w-lg text-lg text-stone-600">
+              Sube el plano de tu casa, visualízalo en 3D con sus medidas reales,
+              amueblalo con productos del marketplace ajustados a tu presupuesto y
+              cómpralo todo en un solo lugar.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/diseno" className="btn-primary px-5 py-3">
+                Diseñar mi espacio en 3D
+              </Link>
+              <Link href="/catalogo" className="btn-secondary px-5 py-3">
+                Explorar marketplace
+              </Link>
+            </div>
+            <p className="mt-4 text-sm text-stone-500">
+              ¿Solo quieres comprar? El marketplace funciona sin usar el 3D.
+            </p>
+          </div>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+          <div className="card grid grid-cols-2 gap-3 p-4">
+            {steps.map((s) => (
+              <div
+                key={s.n}
+                className="rounded-lg border border-stone-100 bg-stone-50 p-4"
+              >
+                <div className="grid h-8 w-8 place-items-center rounded-full bg-stone-900 text-sm font-bold text-white">
+                  {s.n}
+                </div>
+                <h3 className="mt-3 text-sm font-semibold">{s.title}</h3>
+                <p className="mt-1 text-xs text-stone-600">{s.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      </section>
+
+      <section className="border-t border-stone-200 bg-white">
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-14 md:grid-cols-3">
+          <Feature
+            title="Marketplace centralizado"
+            desc="Fábricas, tiendas y vendedores publican aquí. Tú compras todo en un solo checkout."
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
+          <Feature
+            title="2D → 3D con medidas"
+            desc="Convierte tu plano en un modelo 3D navegable que respeta las medidas reales."
           />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
+          <Feature
+            title="Compra desde el 3D"
+            desc="Haz clic en el mueble que te gustó dentro del 3D y agrégalo al carrito al instante."
           />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Feature({ title, desc }: { title: string; desc: string }) {
+  return (
+    <div className="card p-6">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      <p className="mt-2 text-sm text-stone-600">{desc}</p>
     </div>
   );
 }
