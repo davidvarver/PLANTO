@@ -76,7 +76,9 @@ export default function CheckoutPage() {
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-green-100 text-3xl">
           ✓
         </div>
-        <h1 className="mt-4 text-2xl font-bold">¡Pago realizado!</h1>
+        <h1 className="mt-4 font-display text-3xl font-semibold">
+          ¡Pago realizado!
+        </h1>
         <p className="mt-2 text-stone-600">
           Orden <span className="font-mono">{result.orderId.slice(0, 8)}</span> ·
           Total {formatMoney(result.total)}
@@ -109,7 +111,7 @@ export default function CheckoutPage() {
         </div>
 
         <div className="mt-8 flex justify-center gap-3">
-          <Link href="/catalogo" className="btn-primary px-5 py-3">
+          <Link href="/catalogo" className="btn-accent px-6 py-3">
             Seguir comprando
           </Link>
           <Link href="/" className="btn-secondary px-5 py-3">
@@ -122,9 +124,11 @@ export default function CheckoutPage() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold">No hay nada para pagar</h1>
-        <Link href="/catalogo" className="mt-4 inline-block btn-primary px-5 py-3">
+      <div className="mx-auto max-w-2xl px-4 py-24 text-center">
+        <h1 className="font-display text-3xl font-semibold">
+          No hay nada para pagar
+        </h1>
+        <Link href="/catalogo" className="mt-4 inline-block btn-accent px-6 py-3">
           Ir al marketplace
         </Link>
       </div>
@@ -132,8 +136,8 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold">Pago</h1>
+    <div className="container-page max-w-5xl py-10">
+      <h1 className="mb-6 font-display text-4xl font-semibold">Pago</h1>
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">
         <div className="card space-y-4 p-6">
           <h2 className="font-semibold">Datos del comprador</h2>
@@ -190,7 +194,7 @@ export default function CheckoutPage() {
             <span>{formatMoney(total())}</span>
           </div>
           <button
-            className="btn-primary w-full py-3"
+            className="btn-accent w-full py-3"
             disabled={processing}
             onClick={pay}
           >

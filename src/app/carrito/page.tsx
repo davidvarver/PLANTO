@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useCart } from "@/store/cart";
 import { formatMoney } from "@/lib/types";
-import { ProductThumb } from "@/components/ProductThumb";
+import { ProductImage } from "@/components/ProductImage";
 
 export default function CarritoPage() {
   const { items, setQuantity, remove, total } = useCart();
@@ -15,16 +15,18 @@ export default function CarritoPage() {
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold">Tu carrito está vacío</h1>
+      <div className="mx-auto max-w-2xl px-4 py-24 text-center">
+        <h1 className="font-display text-3xl font-semibold">
+          Tu carrito está vacío
+        </h1>
         <p className="mt-2 text-stone-600">
           Explora el marketplace o diseña tu espacio en 3D.
         </p>
         <div className="mt-6 flex justify-center gap-3">
-          <Link href="/catalogo" className="btn-primary px-5 py-3">
+          <Link href="/catalogo" className="btn-accent px-6 py-3">
             Ir al marketplace
           </Link>
-          <Link href="/diseno" className="btn-secondary px-5 py-3">
+          <Link href="/diseno" className="btn-secondary px-6 py-3">
             Diseñar en 3D
           </Link>
         </div>
@@ -33,16 +35,15 @@ export default function CarritoPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold">Tu carrito</h1>
+    <div className="container-page max-w-5xl py-10">
+      <h1 className="mb-6 font-display text-4xl font-semibold">Tu carrito</h1>
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">
         <div className="space-y-3">
           {items.map(({ product, quantity }) => (
             <div key={product.id} className="card flex items-center gap-4 p-3">
-              <ProductThumb
-                product={product}
-                className="h-20 w-20 shrink-0 rounded-lg"
-              />
+              <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-stone-100">
+                <ProductImage product={product} />
+              </div>
               <div className="flex-1">
                 <Link
                   href={`/producto/${product.id}`}
@@ -96,7 +97,7 @@ export default function CarritoPage() {
             <span>Total</span>
             <span>{formatMoney(total())}</span>
           </div>
-          <Link href="/checkout" className="btn-primary w-full py-3">
+          <Link href="/checkout" className="btn-accent w-full py-3">
             Proceder al pago
           </Link>
           <p className="text-center text-xs text-stone-500">

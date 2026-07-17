@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Fraunces } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -14,10 +16,17 @@ const geistMono = localFont({
   weight: "100 900",
 });
 
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-display",
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Planto — Del plano 2D al 3D comprable",
   description:
-    "Sube el plano de tu casa, visualízalo en 3D con medidas, amueblalo desde el marketplace y compra todo en un solo lugar.",
+    "Sube el plano de tu casa, visualízalo en 3D con medidas reales, amueblalo desde el marketplace y compra todo en un solo lugar.",
 };
 
 export default function RootLayout({
@@ -28,10 +37,11 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-stone-50 text-stone-900`}
+        className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} antialiased text-stone-900`}
       >
         <Navbar />
         <main className="min-h-[calc(100vh-4rem)]">{children}</main>
+        <Footer />
       </body>
     </html>
   );

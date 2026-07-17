@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { ProductDTO } from "@/lib/types";
 import { CATEGORIES, STYLES, formatMoney } from "@/lib/types";
-import { ProductThumb } from "@/components/ProductThumb";
+import { ProductImage } from "@/components/ProductImage";
 
 interface Seller {
   id: string;
@@ -91,9 +91,9 @@ export default function VendedorPage() {
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-2xl font-bold">Portal del vendedor</h1>
-      <p className="text-sm text-stone-600">
+    <div className="container-page py-10">
+      <h1 className="font-display text-4xl font-semibold">Portal del vendedor</h1>
+      <p className="mt-1 text-stone-600">
         Da de alta tus productos. Se publican en el mismo marketplace y se venden
         en un checkout único; te liquidamos tus ventas menos la comisión.
       </p>
@@ -250,7 +250,7 @@ export default function VendedorPage() {
                 {msg}
               </p>
             )}
-            <button className="btn-primary mt-4" onClick={createProduct}>
+            <button className="btn-accent mt-4" onClick={createProduct}>
               Publicar producto
             </button>
           </div>
@@ -262,7 +262,9 @@ export default function VendedorPage() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               {products.map((p) => (
                 <div key={p.id} className="card overflow-hidden">
-                  <ProductThumb product={p} className="aspect-[4/3] w-full" />
+                  <div className="aspect-[4/3] w-full overflow-hidden bg-stone-100">
+                    <ProductImage product={p} />
+                  </div>
                   <div className="p-3">
                     <p className="text-sm font-medium leading-tight">{p.name}</p>
                     <p className="text-sm font-semibold">

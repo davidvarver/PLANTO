@@ -33,6 +33,79 @@ export function PlanEditor({ onDone }: { onDone: () => void }) {
     setScale(null);
   }
 
+  const [detecting, setDetecting] = useState(false);
+
+  // Detección asistida (beta): estima el contorno del cuarto a partir de los
+  // trazos oscuros del plano. No es reconocimiento CAD; siempre es ajustable.
+  function detectWalls() {
+    setError("");
+    if (!planImage) {
+      setError("Sube un plano primero.");
+      return;
+    }
+    const rect = svgRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const cw = Math.round(rect.width);
+    const ch = Math.round(rect.height);
+    setDetecting(true);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(cw / img.width, ch / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const ox = (cw - dw) / 2;
+      const oy = (ch - dh) / 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        setDetecting(false);
+        return;
+      }
+      ctx.drawImage(img, ox, oy, dw, dh);
+      const data = ctx.getImageData(0, 0, cw, ch).data;
+      let minX = cw;
+      let minY = ch;
+      let maxX = 0;
+      let maxY = 0;
+      let found = false;
+      for (let y = 0; y < ch; y += 2) {
+        for (let x = 0; x < cw; x += 2) {
+          const i = (y * cw + x) * 4;
+          const alpha = data[i + 3];
+          const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+          if (alpha > 40 && lum < 115) {
+            found = true;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      setDetecting(false);
+      if (!found || maxX - minX < 20 || maxY - minY < 20) {
+        setError(
+          "No pude detectar muros con claridad. Traza el contorno manualmente."
+        );
+        return;
+      }
+      setPoly([
+        { x: minX, y: minY },
+        { x: maxX, y: minY },
+        { x: maxX, y: maxY },
+        { x: minX, y: maxY },
+      ]);
+      setMode("calibrate");
+    };
+    img.onerror = () => {
+      setDetecting(false);
+      setError("No se pudo leer la imagen del plano.");
+    };
+    img.src = planImage;
+  }
+
   function svgClick(e: React.MouseEvent<SVGSVGElement>) {
     const rect = svgRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -171,6 +244,17 @@ export function PlanEditor({ onDone }: { onDone: () => void }) {
 
         <div className="card space-y-3 p-5">
           <h2 className="text-sm font-semibold">2. Trazar y calibrar</h2>
+          <button
+            className="btn-accent w-full"
+            onClick={detectWalls}
+            disabled={detecting || !planImage}
+          >
+            {detecting ? "Detectando…" : "Detectar muros del plano (beta)"}
+          </button>
+          <p className="text-xs text-stone-500">
+            Estima el contorno a partir de los trazos del plano. Es una ayuda:
+            revísalo y ajusta las esquinas si hace falta.
+          </p>
           <div className="flex gap-2">
             <button
               className={mode === "draw" ? "btn-primary flex-1" : "btn-secondary flex-1"}
@@ -246,7 +330,7 @@ export function PlanEditor({ onDone }: { onDone: () => void }) {
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
-        <button className="btn-primary w-full py-3" onClick={generate}>
+        <button className="btn-accent w-full py-3" onClick={generate}>
           Generar 3D desde el plano
         </button>
 

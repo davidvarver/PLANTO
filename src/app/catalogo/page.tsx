@@ -39,21 +39,21 @@ export default function CatalogoPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">Marketplace</h1>
-        <p className="text-sm text-stone-600">
-          Todos los productos se compran aquí, en un solo lugar.
+    <div className="container-page py-10">
+      <div className="mb-8">
+        <h1 className="font-display text-4xl font-semibold">Marketplace</h1>
+        <p className="mt-1 text-stone-600">
+          Todos los productos se compran aquí, en un solo checkout.
         </p>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-[260px_1fr]">
-        <aside className="card h-fit space-y-5 p-5">
+      <div className="grid gap-8 md:grid-cols-[260px_1fr]">
+        <aside className="card h-fit space-y-6 p-5 md:sticky md:top-20">
           <div>
             <label className="label">Buscar</label>
             <input
               className="input"
-              placeholder="sofá, mesa..."
+              placeholder="sofá, mesa, lámpara..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -106,7 +106,8 @@ export default function CatalogoPage() {
               step={500}
               value={maxPrice}
               onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="w-full accent-stone-900"
+              className="w-full"
+              style={{ accentColor: "var(--brand)" }}
             />
           </div>
 
@@ -127,9 +128,16 @@ export default function CatalogoPage() {
 
         <section>
           {loading ? (
-            <div className="py-20 text-center text-stone-500">Cargando…</div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="card h-72 animate-pulse overflow-hidden bg-stone-100"
+                />
+              ))}
+            </div>
           ) : products.length === 0 ? (
-            <div className="card p-10 text-center text-stone-500">
+            <div className="card p-12 text-center text-stone-500">
               No hay productos con esos filtros.
             </div>
           ) : (
@@ -162,11 +170,7 @@ function Chip({
   return (
     <button
       onClick={onClick}
-      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-        active
-          ? "border-stone-900 bg-stone-900 text-white"
-          : "border-stone-300 bg-white text-stone-600 hover:bg-stone-100"
-      }`}
+      className={`chip ${active ? "chip-on" : "chip-off"}`}
     >
       {children}
     </button>

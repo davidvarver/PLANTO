@@ -1,9 +1,42 @@
 "use client";
 
+import { RoundedBox } from "@react-three/drei";
 import type { ProductDTO } from "@/lib/types";
 
-// Modelo 3D esquemático (paramétrico) por categoría, dimensionado en metros.
+// Modelo 3D paramétrico y detallado por categoría, dimensionado en metros.
 // width->X, depth->Z, height->Y. Centrado en el origen, apoyado en el piso.
+
+const WOOD = "#6b4f34";
+const WOOD_LIGHT = "#a9865c";
+
+function Fabric({ color }: { color: string }) {
+  return <meshStandardMaterial color={color} roughness={0.95} metalness={0} />;
+}
+function Wood({ color = WOOD }: { color?: string }) {
+  return <meshStandardMaterial color={color} roughness={0.6} metalness={0.05} />;
+}
+
+function Leg({
+  x,
+  z,
+  h,
+  r = 0.03,
+  color = WOOD,
+}: {
+  x: number;
+  z: number;
+  h: number;
+  r?: number;
+  color?: string;
+}) {
+  return (
+    <mesh position={[x, h / 2, z]} castShadow>
+      <cylinderGeometry args={[r, r * 0.8, h, 12]} />
+      <meshStandardMaterial color={color} roughness={0.55} metalness={0.1} />
+    </mesh>
+  );
+}
+
 export function FurnitureModel({ product }: { product: ProductDTO }) {
   const w = product.width / 100;
   const d = product.depth / 100;
@@ -11,142 +44,332 @@ export function FurnitureModel({ product }: { product: ProductDTO }) {
   const c = product.color || "#b0a08f";
 
   switch (product.category) {
-    case "sofa":
+    case "sofa": {
+      const legH = 0.12;
+      const seatY = legH;
+      const seatH = Math.max(0.28, h * 0.32);
+      const armW = Math.min(0.22, w * 0.14);
+      const backH = h - seatY;
+      const seatCount = w > 1.7 ? 3 : 2;
+      const innerW = w - armW * 2;
+      const cushW = innerW / seatCount;
       return (
         <group>
-          {/* base */}
-          <mesh position={[0, h * 0.3, 0]} castShadow>
-            <boxGeometry args={[w, h * 0.6, d]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-          {/* respaldo */}
-          <mesh position={[0, h * 0.65, -d / 2 + 0.1]} castShadow>
-            <boxGeometry args={[w, h * 0.7, 0.2]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-          {/* brazos */}
-          <mesh position={[-w / 2 + 0.1, h * 0.5, 0]} castShadow>
-            <boxGeometry args={[0.2, h, d]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-          <mesh position={[w / 2 - 0.1, h * 0.5, 0]} castShadow>
-            <boxGeometry args={[0.2, h, d]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-        </group>
-      );
-    case "cama":
-      return (
-        <group>
-          {/* colchón */}
-          <mesh position={[0, h * 0.35, 0]} castShadow>
-            <boxGeometry args={[w, h * 0.4, d]} />
-            <meshStandardMaterial color="#f2ede3" />
-          </mesh>
-          {/* base */}
-          <mesh position={[0, h * 0.12, 0]} castShadow>
-            <boxGeometry args={[w, h * 0.24, d]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-          {/* cabecera */}
-          <mesh position={[0, h * 0.6, -d / 2 + 0.05]} castShadow>
-            <boxGeometry args={[w, h * 0.8, 0.1]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-        </group>
-      );
-    case "mesa":
-      return (
-        <group>
-          {/* cubierta */}
-          <mesh position={[0, h - 0.04, 0]} castShadow>
-            <boxGeometry args={[w, 0.08, d]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-          {/* patas */}
-          {[
-            [-w / 2 + 0.06, -d / 2 + 0.06],
-            [w / 2 - 0.06, -d / 2 + 0.06],
-            [-w / 2 + 0.06, d / 2 - 0.06],
-            [w / 2 - 0.06, d / 2 - 0.06],
-          ].map(([px, pz], i) => (
-            <mesh key={i} position={[px, (h - 0.08) / 2, pz]} castShadow>
-              <boxGeometry args={[0.08, h - 0.08, 0.08]} />
-              <meshStandardMaterial color={c} />
-            </mesh>
+          {/* base tapizada */}
+          <RoundedBox
+            args={[w, seatH, d]}
+            radius={0.05}
+            smoothness={4}
+            position={[0, seatY + seatH / 2, 0]}
+            castShadow
+            receiveShadow
+          >
+            <Fabric color={c} />
+          </RoundedBox>
+          {/* cojines del asiento */}
+          {Array.from({ length: seatCount }).map((_, i) => (
+            <RoundedBox
+              key={i}
+              args={[cushW * 0.92, 0.16, d * 0.8]}
+              radius={0.05}
+              smoothness={4}
+              position={[
+                -innerW / 2 + cushW * (i + 0.5),
+                seatY + seatH + 0.05,
+                0.03,
+              ]}
+              castShadow
+            >
+              <Fabric color={c} />
+            </RoundedBox>
           ))}
+          {/* respaldo con cojines */}
+          <RoundedBox
+            args={[w, backH * 0.85, 0.18]}
+            radius={0.06}
+            smoothness={4}
+            position={[0, seatY + backH * 0.5, -d / 2 + 0.1]}
+            castShadow
+          >
+            <Fabric color={c} />
+          </RoundedBox>
+          {/* brazos */}
+          {[-1, 1].map((s) => (
+            <RoundedBox
+              key={s}
+              args={[armW, h * 0.7, d]}
+              radius={0.06}
+              smoothness={4}
+              position={[s * (w / 2 - armW / 2), seatY + h * 0.35, 0]}
+              castShadow
+            >
+              <Fabric color={c} />
+            </RoundedBox>
+          ))}
+          {/* patas */}
+          <Leg x={-w / 2 + 0.12} z={-d / 2 + 0.12} h={legH} />
+          <Leg x={w / 2 - 0.12} z={-d / 2 + 0.12} h={legH} />
+          <Leg x={-w / 2 + 0.12} z={d / 2 - 0.12} h={legH} />
+          <Leg x={w / 2 - 0.12} z={d / 2 - 0.12} h={legH} />
         </group>
       );
-    case "silla":
+    }
+    case "cama": {
+      const legH = 0.1;
+      const baseH = Math.max(0.22, h * 0.22);
+      const mattressH = 0.22;
+      const mattressY = legH + baseH;
+      return (
+        <group>
+          {/* base */}
+          <RoundedBox
+            args={[w, baseH, d]}
+            radius={0.03}
+            smoothness={3}
+            position={[0, legH + baseH / 2, 0]}
+            castShadow
+            receiveShadow
+          >
+            <Wood color={c} />
+          </RoundedBox>
+          {/* colchón */}
+          <RoundedBox
+            args={[w * 0.98, mattressH, d * 0.98]}
+            radius={0.06}
+            smoothness={4}
+            position={[0, mattressY + mattressH / 2, 0]}
+            castShadow
+          >
+            <meshStandardMaterial color="#f3efe7" roughness={0.9} />
+          </RoundedBox>
+          {/* edredón (parte inferior) */}
+          <RoundedBox
+            args={[w * 0.99, 0.1, d * 0.62]}
+            radius={0.04}
+            smoothness={4}
+            position={[0, mattressY + mattressH + 0.02, d * 0.17]}
+            castShadow
+          >
+            <Fabric color={c} />
+          </RoundedBox>
+          {/* almohadas */}
+          {[-1, 1].map((s) => (
+            <RoundedBox
+              key={s}
+              args={[w * 0.4, 0.12, d * 0.2]}
+              radius={0.05}
+              smoothness={4}
+              position={[s * w * 0.22, mattressY + mattressH + 0.06, -d * 0.34]}
+              castShadow
+            >
+              <meshStandardMaterial color="#ffffff" roughness={0.95} />
+            </RoundedBox>
+          ))}
+          {/* cabecera */}
+          <RoundedBox
+            args={[w, h * 0.75, 0.12]}
+            radius={0.05}
+            smoothness={4}
+            position={[0, legH + (h * 0.75) / 2, -d / 2 + 0.06]}
+            castShadow
+          >
+            <Fabric color={c} />
+          </RoundedBox>
+          {/* patas */}
+          <Leg x={-w / 2 + 0.1} z={-d / 2 + 0.1} h={legH} r={0.035} />
+          <Leg x={w / 2 - 0.1} z={-d / 2 + 0.1} h={legH} r={0.035} />
+          <Leg x={-w / 2 + 0.1} z={d / 2 - 0.1} h={legH} r={0.035} />
+          <Leg x={w / 2 - 0.1} z={d / 2 - 0.1} h={legH} r={0.035} />
+        </group>
+      );
+    }
+    case "mesa": {
+      const topH = 0.05;
+      const round = Math.abs(w - d) < 0.15;
+      return (
+        <group>
+          {round ? (
+            <mesh position={[0, h - topH / 2, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[w / 2, w / 2, topH, 48]} />
+              <Wood color={c} />
+            </mesh>
+          ) : (
+            <RoundedBox
+              args={[w, topH, d]}
+              radius={0.02}
+              smoothness={3}
+              position={[0, h - topH / 2, 0]}
+              castShadow
+              receiveShadow
+            >
+              <Wood color={c} />
+            </RoundedBox>
+          )}
+          {round ? (
+            <>
+              <Leg x={0} z={0} h={h - topH} r={0.05} color={WOOD_LIGHT} />
+              {[
+                [0.22, 0.22],
+                [-0.22, 0.22],
+                [0.22, -0.22],
+                [-0.22, -0.22],
+              ].map(([px, pz], i) => (
+                <mesh
+                  key={i}
+                  position={[px, 0.03, pz]}
+                  rotation={[0, 0, 0]}
+                  castShadow
+                >
+                  <boxGeometry args={[0.06, 0.06, 0.06]} />
+                  <Wood color={WOOD_LIGHT} />
+                </mesh>
+              ))}
+            </>
+          ) : (
+            [
+              [-w / 2 + 0.08, -d / 2 + 0.08],
+              [w / 2 - 0.08, -d / 2 + 0.08],
+              [-w / 2 + 0.08, d / 2 - 0.08],
+              [w / 2 - 0.08, d / 2 - 0.08],
+            ].map(([px, pz], i) => (
+              <Leg key={i} x={px} z={pz} h={h - topH} r={0.04} color={c} />
+            ))
+          )}
+        </group>
+      );
+    }
+    case "silla": {
+      const seatH = Math.max(0.42, h * 0.5);
+      const seatT = 0.07;
       return (
         <group>
           {/* asiento */}
-          <mesh position={[0, h * 0.5, 0]} castShadow>
-            <boxGeometry args={[w, 0.08, d]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
+          <RoundedBox
+            args={[w, seatT, d]}
+            radius={0.03}
+            smoothness={3}
+            position={[0, seatH, 0]}
+            castShadow
+            receiveShadow
+          >
+            <Fabric color={c} />
+          </RoundedBox>
           {/* respaldo */}
-          <mesh position={[0, h * 0.75, -d / 2 + 0.04]} castShadow>
-            <boxGeometry args={[w, h * 0.5, 0.06]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
+          <RoundedBox
+            args={[w, h - seatH, 0.06]}
+            radius={0.04}
+            smoothness={3}
+            position={[0, seatH + (h - seatH) / 2, -d / 2 + 0.04]}
+            castShadow
+          >
+            <Fabric color={c} />
+          </RoundedBox>
           {/* patas */}
-          {[
-            [-w / 2 + 0.04, -d / 2 + 0.04],
-            [w / 2 - 0.04, -d / 2 + 0.04],
-            [-w / 2 + 0.04, d / 2 - 0.04],
-            [w / 2 - 0.04, d / 2 - 0.04],
-          ].map(([px, pz], i) => (
-            <mesh key={i} position={[px, h * 0.25, pz]} castShadow>
-              <boxGeometry args={[0.05, h * 0.5, 0.05]} />
-              <meshStandardMaterial color={c} />
-            </mesh>
-          ))}
+          <Leg x={-w / 2 + 0.05} z={-d / 2 + 0.05} h={seatH} r={0.022} />
+          <Leg x={w / 2 - 0.05} z={-d / 2 + 0.05} h={seatH} r={0.022} />
+          <Leg x={-w / 2 + 0.05} z={d / 2 - 0.05} h={seatH} r={0.022} />
+          <Leg x={w / 2 - 0.05} z={d / 2 - 0.05} h={seatH} r={0.022} />
         </group>
       );
+    }
     case "lampara":
       return (
         <group>
-          {/* base */}
-          <mesh position={[0, 0.03, 0]} castShadow>
-            <cylinderGeometry args={[w / 2, w / 2, 0.06, 24]} />
-            <meshStandardMaterial color="#333" />
+          <mesh position={[0, 0.02, 0]} castShadow>
+            <cylinderGeometry args={[w / 2, w / 2, 0.04, 32]} />
+            <meshStandardMaterial color="#2b2b2b" roughness={0.4} metalness={0.6} />
           </mesh>
-          {/* poste */}
           <mesh position={[0, h * 0.5, 0]} castShadow>
             <cylinderGeometry args={[0.02, 0.02, h, 16]} />
-            <meshStandardMaterial color="#333" />
+            <meshStandardMaterial color="#2b2b2b" roughness={0.4} metalness={0.6} />
           </mesh>
-          {/* pantalla */}
-          <mesh position={[0, h - 0.1, 0]} castShadow>
-            <cylinderGeometry args={[w / 2, w / 2.6, 0.2, 24]} />
-            <meshStandardMaterial color={c} emissive="#fff2cc" emissiveIntensity={0.4} />
+          <mesh position={[0, h - 0.12, 0]} castShadow>
+            <cylinderGeometry args={[w / 2, w / 2.4, 0.24, 32, 1, true]} />
+            <meshStandardMaterial
+              color={c}
+              emissive="#ffe9b0"
+              emissiveIntensity={0.6}
+              roughness={0.7}
+              side={2}
+            />
           </mesh>
+          <pointLight
+            position={[0, h - 0.14, 0]}
+            intensity={0.6}
+            distance={3}
+            color="#ffe9b0"
+          />
         </group>
       );
-    case "estante":
+    case "estante": {
+      const levels = Math.max(3, Math.round(h / 0.4));
+      const books = ["#a23b32", "#2f5d50", "#c2612f", "#3b5168", "#8a6d3b"];
       return (
         <group>
-          <mesh position={[0, h / 2, 0]} castShadow>
-            <boxGeometry args={[w, h, d]} />
-            <meshStandardMaterial color={c} />
-          </mesh>
-          {/* niveles */}
-          {[0.25, 0.5, 0.75].map((f, i) => (
-            <mesh key={i} position={[0, h * f, d / 2 - 0.01]}>
-              <boxGeometry args={[w * 0.94, 0.03, 0.02]} />
-              <meshStandardMaterial color="#2a2a2a" />
-            </mesh>
-          ))}
+          {/* cuerpo */}
+          <RoundedBox
+            args={[w, h, d]}
+            radius={0.02}
+            smoothness={3}
+            position={[0, h / 2, 0]}
+            castShadow
+            receiveShadow
+          >
+            <Wood color={c} />
+          </RoundedBox>
+          {/* entrepaños oscuros */}
+          {Array.from({ length: levels }).map((_, i) => {
+            const y = ((i + 1) / (levels + 1)) * h;
+            return (
+              <mesh key={`s${i}`} position={[0, y, d / 2 - 0.005]}>
+                <boxGeometry args={[w * 0.95, 0.02, 0.02]} />
+                <meshStandardMaterial color="#2a2a2a" />
+              </mesh>
+            );
+          })}
+          {/* libros */}
+          {Array.from({ length: levels }).map((_, i) => {
+            const y = ((i + 1) / (levels + 1)) * h;
+            const count = 4;
+            return Array.from({ length: count }).map((_, j) => {
+              const bw = (w * 0.8) / count;
+              const bh = 0.18 + ((i + j) % 3) * 0.03;
+              return (
+                <mesh
+                  key={`b${i}-${j}`}
+                  position={[
+                    -w * 0.4 + bw * (j + 0.5),
+                    y + bh / 2 + 0.01,
+                    d * 0.1,
+                  ]}
+                  castShadow
+                >
+                  <boxGeometry args={[bw * 0.8, bh, d * 0.5]} />
+                  <meshStandardMaterial
+                    color={books[(i + j) % books.length]}
+                    roughness={0.8}
+                  />
+                </mesh>
+              );
+            });
+          })}
         </group>
       );
+    }
     case "decoracion":
-    default:
+    default: {
+      const hh = Math.max(h, 0.02);
       return (
-        <mesh position={[0, Math.max(h, 0.02) / 2, 0]} castShadow>
-          <boxGeometry args={[w, Math.max(h, 0.02), d]} />
-          <meshStandardMaterial color={c} />
-        </mesh>
+        <RoundedBox
+          args={[w, hh, d]}
+          radius={Math.min(0.05, hh / 2)}
+          smoothness={3}
+          position={[0, hh / 2, 0]}
+          receiveShadow
+        >
+          <meshStandardMaterial color={c} roughness={0.95} />
+        </RoundedBox>
       );
+    }
   }
 }

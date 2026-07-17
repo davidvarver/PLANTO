@@ -9,7 +9,7 @@ import { CATEGORIES, formatMoney } from "@/lib/types";
 import { useDesign } from "@/store/design";
 import { useCart } from "@/store/cart";
 import { PlanEditor } from "@/components/design/PlanEditor";
-import { ProductThumb } from "@/components/ProductThumb";
+import { ProductImage } from "@/components/ProductImage";
 
 const Scene3D = dynamic(
   () => import("@/components/design/Scene3D").then((m) => m.Scene3D),
@@ -65,10 +65,12 @@ export default function DisenoPage() {
 
   if (showEditor) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-8">
+      <div className="container-page py-8">
         <div className="mb-6 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold">Convierte tu plano en 3D</h1>
+            <h1 className="font-display text-4xl font-semibold">
+              Convierte tu plano en 3D
+            </h1>
             <p className="text-sm text-stone-600">
               Sube el plano, traza los muros, calibra las medidas y genera el 3D.
             </p>
@@ -85,9 +87,9 @@ export default function DisenoPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-6">
+    <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Tu espacio en 3D</h1>
+        <h1 className="font-display text-3xl font-semibold">Tu espacio en 3D</h1>
         <div className="flex gap-2">
           <button className="btn-secondary" onClick={() => setEditing(true)}>
             Editar plano
@@ -173,10 +175,9 @@ export default function DisenoPage() {
                     key={p.id}
                     className="flex items-center gap-2 rounded-lg border border-stone-200 p-2"
                   >
-                    <ProductThumb
-                      product={p}
-                      className="h-12 w-12 shrink-0 rounded"
-                    />
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-stone-100">
+                      <ProductImage product={p} />
+                    </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{p.name}</p>
                       <p className="text-xs text-stone-500">
@@ -189,7 +190,7 @@ export default function DisenoPage() {
                       </p>
                     </div>
                     <button
-                      className="btn-primary px-2 py-1 text-xs"
+                      className="btn-accent px-3 py-1.5 text-xs"
                       onClick={() => addItem(p)}
                     >
                       + 3D
@@ -274,7 +275,7 @@ export default function DisenoPage() {
           </div>
 
           {placed.length > 0 && (
-            <button className="btn-primary w-full py-3" onClick={addAllToCart}>
+            <button className="btn-accent w-full py-3" onClick={addAllToCart}>
               Comprar todo ({formatMoney(total)})
             </button>
           )}

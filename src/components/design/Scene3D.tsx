@@ -2,7 +2,15 @@
 
 import { useMemo, useRef, useCallback } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
-import { OrbitControls, Html, Grid } from "@react-three/drei";
+import {
+  OrbitControls,
+  Html,
+  Grid,
+  SoftShadows,
+  ContactShadows,
+  Environment,
+  Lightformer,
+} from "@react-three/drei";
 import * as THREE from "three";
 import { useDesign, type PlacedItem, type FloorPoint } from "@/store/design";
 import { FurnitureModel } from "./FurnitureModel";
@@ -37,11 +45,20 @@ function Wall({
         castShadow
         receiveShadow
       >
-        <boxGeometry args={[len, h, 0.08]} />
-        <meshStandardMaterial color="#e7e2d9" side={THREE.DoubleSide} />
+        <boxGeometry args={[len, h, 0.1]} />
+        <meshStandardMaterial
+          color="#efe9df"
+          roughness={0.95}
+          side={THREE.DoubleSide}
+        />
       </mesh>
-      <Html position={[mid.x, 0.05, mid.z]} center distanceFactor={8}>
-        <div className="whitespace-nowrap rounded bg-stone-900/80 px-1.5 py-0.5 text-[10px] font-medium text-white">
+      {/* zócalo */}
+      <mesh position={[mid.x, 0.05, mid.z]} rotation={[0, -angle, 0]}>
+        <boxGeometry args={[len, 0.1, 0.12]} />
+        <meshStandardMaterial color="#e0d8c9" roughness={0.9} />
+      </mesh>
+      <Html position={[mid.x, 0.02, mid.z]} center distanceFactor={9}>
+        <div className="whitespace-nowrap rounded-md bg-stone-900/85 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">
           {len.toFixed(2)} m
         </div>
       </Html>
@@ -63,13 +80,13 @@ function Floor({ points }: { points: FloorPoint[] }) {
   }, [points]);
 
   return (
-    <mesh geometry={geometry} receiveShadow>
-      <meshStandardMaterial color="#cdbfa6" side={THREE.DoubleSide} />
+    <mesh geometry={geometry} receiveShadow position={[0, 0, 0]}>
+      <meshStandardMaterial color="#c8ab82" roughness={0.75} metalness={0.02} />
     </mesh>
   );
 }
 
-/** Manages dragging placed items across the floor plane using DOM pointer events. */
+/** Arrastre de muebles sobre el plano de piso usando eventos de puntero DOM. */
 function useDragManager() {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
@@ -101,18 +118,20 @@ function useDragManager() {
   const end = useCallback(() => {
     dragging.current = null;
     if (controls) controls.enabled = true;
+    gl.domElement.style.cursor = "";
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", end);
-  }, [controls, onMove]);
+  }, [controls, onMove, gl]);
 
   const start = useCallback(
     (uid: string) => {
       dragging.current = uid;
       if (controls) controls.enabled = false;
+      gl.domElement.style.cursor = "grabbing";
       window.addEventListener("pointermove", onMove);
       window.addEventListener("pointerup", end);
     },
-    [controls, onMove, end]
+    [controls, onMove, end, gl]
   );
 
   return start;
@@ -139,12 +158,19 @@ function DraggableItem({
           onSelect();
           onGrab(item.uid);
         }}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          document.body.style.cursor = "grab";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "";
+        }}
       >
         <FurnitureModel product={item.product} />
         {selected && (
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-            <ringGeometry args={[size * 0.6, size * 0.68, 40]} />
-            <meshBasicMaterial color="#d97706" side={THREE.DoubleSide} />
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
+            <ringGeometry args={[size * 0.62, size * 0.72, 48]} />
+            <meshBasicMaterial color="#c2612f" side={THREE.DoubleSide} />
           </mesh>
         )}
       </group>
@@ -178,35 +204,76 @@ function SceneContent() {
 
   return (
     <>
-      <color attach="background" args={["#f5f5f4"]} />
-      <ambientLight intensity={0.7} />
+      <color attach="background" args={["#e9e6df"]} />
+      <fog attach="fog" args={["#e9e6df", 18, 45]} />
+
+      <SoftShadows size={28} samples={12} focus={0.9} />
+      <ambientLight intensity={0.45} />
+      <hemisphereLight args={["#ffffff", "#d8cfbf", 0.6]} />
       <directionalLight
-        position={[8, 12, 6]}
-        intensity={1.1}
+        position={[7, 12, 6]}
+        intensity={1.5}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-left={-12}
+        shadow-camera-right={12}
+        shadow-camera-top={12}
+        shadow-camera-bottom={-12}
+        shadow-camera-near={0.5}
+        shadow-camera-far={40}
+        shadow-bias={-0.0004}
       />
+      <directionalLight position={[-6, 6, -4]} intensity={0.35} />
+
+      <Environment resolution={128}>
+        <Lightformer
+          intensity={1.2}
+          position={[0, 6, 0]}
+          scale={[12, 12, 1]}
+          rotation={[Math.PI / 2, 0, 0]}
+        />
+        <Lightformer intensity={0.6} position={[5, 3, 5]} scale={[6, 6, 1]} />
+        <Lightformer intensity={0.5} position={[-5, 3, -5]} scale={[6, 6, 1]} />
+      </Environment>
+
       <OrbitControls
         makeDefault
-        target={[center.x * M, 0, center.z * M]}
-        maxPolarAngle={Math.PI / 2.1}
+        target={[center.x * M, 0.4, center.z * M]}
+        maxPolarAngle={Math.PI / 2.05}
+        minDistance={2}
+        maxDistance={20}
+        enableDamping
       />
 
       <Grid
-        args={[40, 40]}
+        args={[60, 60]}
         cellSize={1}
-        cellColor="#d6d3d1"
-        sectionColor="#a8a29e"
-        position={[0, -0.001, 0]}
+        cellThickness={0.6}
+        cellColor="#cfc9bd"
+        sectionSize={5}
+        sectionThickness={1}
+        sectionColor="#b3aa98"
+        position={[0, -0.002, 0]}
         infiniteGrid
-        fadeDistance={40}
+        fadeDistance={38}
+        fadeStrength={1.5}
       />
 
       {roomPoints.length >= 3 && <Floor points={roomPoints} />}
       {edges.map((e, i) => (
         <Wall key={i} a={e.a} b={e.b} height={wallHeight} />
       ))}
+
+      <ContactShadows
+        position={[center.x * M, 0.005, center.z * M]}
+        opacity={0.4}
+        scale={30}
+        blur={2.2}
+        far={6}
+        resolution={1024}
+        color="#3a2f1f"
+      />
 
       {placed.map((item) => (
         <DraggableItem
@@ -226,7 +293,9 @@ export function Scene3D() {
   return (
     <Canvas
       shadows
-      camera={{ position: [6, 6, 6], fov: 50 }}
+      dpr={[1, 2]}
+      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+      camera={{ position: [6, 5, 7], fov: 45 }}
       onPointerMissed={() => select(null)}
     >
       <SceneContent />
