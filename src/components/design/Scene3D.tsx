@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useCallback, useEffect } from "react";
+import { useMemo, useRef, useCallback, useEffect, Suspense } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   OrbitControls,
@@ -10,6 +10,7 @@ import {
   ContactShadows,
   Environment,
   Lightformer,
+  useTexture,
 } from "@react-three/drei";
 import * as THREE from "three";
 import { useDesign, type PlacedItem, type FloorPoint } from "@/store/design";
@@ -37,6 +38,15 @@ function Wall({
   const h = height * M;
   const mid = { x: (ax + bx) / 2, z: (az + bz) / 2 };
 
+  const plaster = useTexture("/textures/wall-plaster.jpg");
+  useMemo(() => {
+    plaster.wrapS = plaster.wrapT = THREE.RepeatWrapping;
+    plaster.repeat.set(2, 2);
+    plaster.anisotropy = 4;
+    plaster.colorSpace = THREE.SRGBColorSpace;
+    plaster.needsUpdate = true;
+  }, [plaster]);
+
   return (
     <group>
       <mesh
@@ -47,8 +57,9 @@ function Wall({
       >
         <boxGeometry args={[len, h, 0.1]} />
         <meshStandardMaterial
-          color="#efe9df"
-          roughness={0.95}
+          map={plaster}
+          color="#f4efe7"
+          roughness={0.96}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -79,9 +90,19 @@ function Floor({ points }: { points: FloorPoint[] }) {
     return geo;
   }, [points]);
 
+  const wood = useTexture("/textures/wood-floor.jpg");
+  useMemo(() => {
+    // UV de ShapeGeometry viene en metros: repeat 0.4 => 1 tira de textura ≈ 2.5 m.
+    wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
+    wood.repeat.set(0.4, 0.4);
+    wood.anisotropy = 8;
+    wood.colorSpace = THREE.SRGBColorSpace;
+    wood.needsUpdate = true;
+  }, [wood]);
+
   return (
     <mesh geometry={geometry} receiveShadow position={[0, 0, 0]}>
-      <meshStandardMaterial color="#c8ab82" roughness={0.75} metalness={0.02} />
+      <meshStandardMaterial map={wood} roughness={0.72} metalness={0.02} />
     </mesh>
   );
 }
@@ -238,11 +259,11 @@ function SceneContent() {
       <fog attach="fog" args={["#e9e6df", 18, 45]} />
 
       <SoftShadows size={28} samples={12} focus={0.9} />
-      <ambientLight intensity={0.45} />
-      <hemisphereLight args={["#ffffff", "#d8cfbf", 0.6]} />
+      <ambientLight intensity={0.55} />
+      <hemisphereLight args={["#fff7ea", "#d8cfbf", 0.7]} />
       <directionalLight
         position={[7, 12, 6]}
-        intensity={1.5}
+        intensity={1.15}
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
@@ -333,7 +354,9 @@ export function Scene3D() {
       onPointerMissed={() => select(null)}
     >
       <ContextGuard />
-      <SceneContent />
+      <Suspense fallback={null}>
+        <SceneContent />
+      </Suspense>
     </Canvas>
   );
 }
