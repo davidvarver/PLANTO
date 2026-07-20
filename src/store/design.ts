@@ -46,6 +46,31 @@ function centroid(points: FloorPoint[]): FloorPoint {
   return { x: s.x / points.length, z: s.z / points.length };
 }
 
+/** Mantiene una pieza dentro del rectángulo que delimita el cuarto. */
+function clampToRoom(
+  points: FloorPoint[],
+  x: number,
+  z: number,
+  halfW: number,
+  halfD: number
+): FloorPoint {
+  if (points.length < 3) return { x, z };
+  const xs = points.map((p) => p.x);
+  const zs = points.map((p) => p.z);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minZ = Math.min(...zs);
+  const maxZ = Math.max(...zs);
+  const cx = clamp(x, minX + halfW, maxX - halfW);
+  const cz = clamp(z, minZ + halfD, maxZ - halfD);
+  return { x: cx, z: cz };
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  if (lo > hi) return (lo + hi) / 2;
+  return Math.min(hi, Math.max(lo, v));
+}
+
 export const useDesign = create<DesignState>()(
   persist(
     (set, get) => ({
@@ -63,6 +88,21 @@ export const useDesign = create<DesignState>()(
       addItem: (product) =>
         set((state) => {
           const c = centroid(state.roomPoints);
+          // Coloca cada pieza nueva en espiral (ángulo áureo) para no apilarlas.
+          const n = state.placed.length;
+          const r = 45 * Math.sqrt(n);
+          const angle = n * 2.39996;
+          const target = {
+            x: c.x + Math.cos(angle) * r,
+            z: c.z + Math.sin(angle) * r,
+          };
+          const pos = clampToRoom(
+            state.roomPoints,
+            target.x,
+            target.z,
+            product.width / 2,
+            product.depth / 2
+          );
           const uid =
             typeof crypto !== "undefined" && "randomUUID" in crypto
               ? crypto.randomUUID()
@@ -70,17 +110,23 @@ export const useDesign = create<DesignState>()(
           return {
             placed: [
               ...state.placed,
-              { uid, product, x: c.x, z: c.z, rot: 0 },
+              { uid, product, x: pos.x, z: pos.z, rot: 0 },
             ],
             selectedUid: uid,
           };
         }),
       moveItem: (uid, x, z) =>
-        set((state) => ({
-          placed: state.placed.map((p) =>
-            p.uid === uid ? { ...p, x, z } : p
-          ),
-        })),
+        set((state) => {
+          const item = state.placed.find((p) => p.uid === uid);
+          const halfW = item ? item.product.width / 2 : 0;
+          const halfD = item ? item.product.depth / 2 : 0;
+          const pos = clampToRoom(state.roomPoints, x, z, halfW, halfD);
+          return {
+            placed: state.placed.map((p) =>
+              p.uid === uid ? { ...p, x: pos.x, z: pos.z } : p
+            ),
+          };
+        }),
       rotateItem: (uid, rot) =>
         set((state) => ({
           placed: state.placed.map((p) =>

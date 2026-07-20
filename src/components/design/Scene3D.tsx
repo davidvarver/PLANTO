@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useCallback } from "react";
+import { useMemo, useRef, useCallback, useEffect } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   OrbitControls,
@@ -178,6 +178,36 @@ function DraggableItem({
   );
 }
 
+/**
+ * Evita el "WebGL Context Lost" al alternar entre editor y 3D o regenerar la
+ * escena: previene la pérdida (para permitir restauración) y libera el contexto
+ * de la GPU al desmontar, en vez de dejar contextos acumulados.
+ */
+function ContextGuard() {
+  const gl = useThree((s) => s.gl);
+  const invalidate = useThree((s) => s.invalidate);
+
+  useEffect(() => {
+    const canvas = gl.domElement;
+    const onLost = (e: Event) => e.preventDefault();
+    const onRestored = () => invalidate();
+    canvas.addEventListener("webglcontextlost", onLost, false);
+    canvas.addEventListener("webglcontextrestored", onRestored, false);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextrestored", onRestored);
+      try {
+        gl.forceContextLoss();
+        gl.dispose();
+      } catch {
+        // el contexto ya pudo haberse liberado
+      }
+    };
+  }, [gl, invalidate]);
+
+  return null;
+}
+
 function SceneContent() {
   const { roomPoints, wallHeight, placed, selectedUid, select } = useDesign();
   const startDrag = useDragManager();
@@ -294,10 +324,15 @@ export function Scene3D() {
     <Canvas
       shadows
       dpr={[1, 2]}
-      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+      gl={{
+        antialias: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        powerPreference: "high-performance",
+      }}
       camera={{ position: [6, 5, 7], fov: 45 }}
       onPointerMissed={() => select(null)}
     >
+      <ContextGuard />
       <SceneContent />
     </Canvas>
   );
