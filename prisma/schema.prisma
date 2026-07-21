@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Seller {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  payoutRef String? // referencia de cuenta de cobro (simulada)
+  createdAt DateTime  @default(now())
+  products  Product[]
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  name        String
+  description String      @default("")
+  category    String // sofa, cama, mesa, silla, lampara, estante, decoracion
+  style       String      @default("moderno") // moderno, clasico, minimalista, industrial
+  price       Float
+  stock       Int         @default(10)
+  color       String      @default("#b0a08f")
+  // dimensiones reales en centímetros
+  width       Float // ancho (X)
+  depth       Float // profundidad (Z)
+  height      Float // alto (Y)
+  imageUrl    String      @default("")
+  seller      Seller      @relation(fields: [sellerId], references: [id])
+  sellerId    String
+  createdAt   DateTime    @default(now())
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id         String      @id @default(cuid())
+  buyerName  String
+  buyerEmail String
+  total      Float
+  status     String      @default("pagado") // pagado, enviado, entregado
+  createdAt  DateTime    @default(now())
+  items      OrderItem[]
+}
+
+model OrderItem {
+  id         String  @id @default(cuid())
+  order      Order   @relation(fields: [orderId], references: [id])
+  orderId    String
+  product    Product @relation(fields: [productId], references: [id])
+  productId  String
+  sellerId   String
+  sellerName String
+  name       String
+  price      Float
+  quantity   Int
+}
