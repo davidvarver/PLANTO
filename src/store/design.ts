@@ -90,7 +90,7 @@ export const useDesign = create<DesignState>()(
           const c = centroid(state.roomPoints);
           // Coloca cada pieza nueva en espiral (ángulo áureo) para no apilarlas.
           const n = state.placed.length;
-          const r = 45 * Math.sqrt(n);
+          const r = 95 * Math.sqrt(n);
           const angle = n * 2.39996;
           const target = {
             x: c.x + Math.cos(angle) * r,

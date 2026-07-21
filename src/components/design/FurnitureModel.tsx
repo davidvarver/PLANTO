@@ -1,13 +1,126 @@
 "use client";
 
-import { RoundedBox } from "@react-three/drei";
+import { useMemo } from "react";
+import { RoundedBox, useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import { clone as skeletonClone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { ProductDTO } from "@/lib/types";
 
-// Modelo 3D paramétrico y detallado por categoría, dimensionado en metros.
+// Muebles con modelos 3D reales (GLB con texturas PBR, licencia CC0 Poly Haven)
+// escalados a las medidas reales del producto. Para categorías sin modelo real
+// (lámpara, decoración/tapete) o productos personalizados se usa un modelo
+// paramétrico como respaldo.
 // width->X, depth->Z, height->Y. Centrado en el origen, apoyado en el piso.
 
 const WOOD = "#6b4f34";
 const WOOD_LIGHT = "#a9865c";
+
+// Ruta del gltf empaquetado (gltf + bin + texturas) por slug de Poly Haven.
+const modelUrl = (slug: string) => `/models/${slug}/${slug}_1k.gltf`;
+
+const MODEL_BY_NAME: Record<string, string> = {
+  "Sofá Escandinavo Verde": "sofa_03",
+  "Sofá Terracota 2 plazas": "sofa_02",
+  "Sofá Capitoné Gris": "Sofa_01",
+  "Cama Chester Beige": "GothicBed_01",
+  "Cama Nórdica Roble": "GothicBed_01",
+  "Cama King Contemporánea": "GothicBed_01",
+  "Mesa Redonda Blanca": "round_wooden_table_01",
+  "Mesa de Comedor Roble": "dining_table",
+  "Sillón de Lectura Gris": "mid_century_lounge_chair",
+  "Banco Alto Nórdico": "bar_chair_round_01",
+  "Silla Windsor Madera": "WoodenChair_01",
+  "Silla Tapizada Gris": "dining_chair_02",
+  "Librero Biblioteca": "wooden_bookshelf_worn",
+};
+
+const MODEL_BY_CATEGORY: Record<string, string> = {
+  sofa: "sofa_02",
+  cama: "GothicBed_01",
+  mesa: "dining_table",
+  silla: "WoodenChair_01",
+  estante: "wooden_bookshelf_worn",
+};
+
+function slugFor(product: ProductDTO): string | null {
+  return MODEL_BY_NAME[product.name] ?? MODEL_BY_CATEGORY[product.category] ?? null;
+}
+
+// Muebles tapizados: se recolorea la tela al color real del producto,
+// conservando el normal/roughness del modelo para el detalle realista.
+const RECOLOR_CATEGORIES = new Set(["sofa", "silla"]);
+
+const ALL_SLUGS = Array.from(
+  new Set([...Object.values(MODEL_BY_NAME), ...Object.values(MODEL_BY_CATEGORY)])
+);
+ALL_SLUGS.forEach((s) => useGLTF.preload(modelUrl(s)));
+
+/** Carga un GLB real y lo escala a las medidas reales del producto. */
+function GLBModel({ url, product }: { url: string; product: ProductDTO }) {
+  const { scene } = useGLTF(url);
+
+  const { root, scale, offset } = useMemo(() => {
+    const cloned = skeletonClone(scene);
+    const recolor = RECOLOR_CATEGORIES.has(product.category);
+    const tint = new THREE.Color(product.color || "#b0a08f");
+    cloned.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      if (recolor) {
+        const single = !Array.isArray(mesh.material);
+        const mats = (single
+          ? [mesh.material]
+          : (mesh.material as THREE.Material[])) as THREE.MeshStandardMaterial[];
+        const recolored = mats.map((m) => {
+          const cm = m.clone();
+          cm.map = null;
+          cm.color = tint.clone();
+          cm.needsUpdate = true;
+          return cm;
+        });
+        mesh.material = single ? recolored[0] : recolored;
+      }
+    });
+    const box = new THREE.Box3().setFromObject(cloned);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const tw = product.width / 100;
+    const th = product.height / 100;
+    const td = product.depth / 100;
+    const scale: [number, number, number] = [
+      tw / (size.x || 1),
+      th / (size.y || 1),
+      td / (size.z || 1),
+    ];
+    // Offset (en coords del modelo) para centrar en X/Z y apoyar en el piso.
+    const offset: [number, number, number] = [-center.x, -box.min.y, -center.z];
+    return { root: cloned, scale, offset };
+  }, [
+    scene,
+    product.width,
+    product.height,
+    product.depth,
+    product.category,
+    product.color,
+  ]);
+
+  return (
+    <group scale={scale}>
+      <primitive object={root} position={offset} />
+    </group>
+  );
+}
+
+export function FurnitureModel({ product }: { product: ProductDTO }) {
+  const slug = slugFor(product);
+  if (slug) return <GLBModel url={modelUrl(slug)} product={product} />;
+  return <ParametricModel product={product} />;
+}
 
 function Fabric({ color }: { color: string }) {
   return <meshStandardMaterial color={color} roughness={0.95} metalness={0} />;
@@ -37,7 +150,7 @@ function Leg({
   );
 }
 
-export function FurnitureModel({ product }: { product: ProductDTO }) {
+function ParametricModel({ product }: { product: ProductDTO }) {
   const w = product.width / 100;
   const d = product.depth / 100;
   const h = product.height / 100;
